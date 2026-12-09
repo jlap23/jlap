@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Universo de Santiago</title>
+<meta name="claude:search" content="Juego infantil del espacio en español: un sistema solar animado con el Sol, los ocho planetas, la Luna, planetas enanos, el cinturón de asteroides y cometas, más una vista de galaxias. Se toca cada objeto para ver sus datos y oír su nombre, se revientan asteroides y se juega a encontrar planetas por pistas para ganar estrellas. Cielo nocturno ilustrado con música ambiental y sonidos, pensado para pantalla táctil y escritorio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a child's space toy, bright and warm, wonder over instruction
+   IDEA a planetarium projector: the whole screen is the night sky and every light can be touched
+   PICTURE the animated solar system (orbits, belt, comet) full-bleed; a second sky of galaxies
+   COLOUR deep violet night #0b0630, sun gold #ffc23d, candy pink #ff5c8a, aqua #2ee6c5, planets in their own colours
+   TYPE Baloo 2 rounded display + Nunito text
+   LAYOUT sky fills the screen; slim title bar on top, chunky dock at the bottom; facts card at right on a laptop, bottom sheet on a phone */
+:root{color-scheme:dark;--bg:#0b0630;--ink:#f7f3ff;--soft:#cfc6f5;--panel:#1b1150;--panel2:#271a6b;--sun:#ffc23d;--pink:#ff5c8a;--aqua:#2ee6c5;--vio:#8a6bff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito',system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));pointer-events:none;z-index:3}
+h1{font:800 clamp(22px,3.6vw,36px)/1.02 'Baloo 2',system-ui,sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance;text-shadow:0 2px 10px #0b0630}
+h1 span{color:var(--sun)}
+.tools{display:flex;gap:8px;align-items:center;pointer-events:auto;flex:none}
+.pill{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;background:rgba(27,17,80,.82);border:1px solid rgba(255,255,255,.14);font:700 19px/1 'Baloo 2',sans-serif;white-space:nowrap;backdrop-filter:blur(6px)}
+.pill svg{width:22px;height:22px}
+.rnd{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(27,17,80,.82);display:grid;place-items:center;padding:0}
+.rnd svg{width:22px;height:22px}
+.rnd[aria-pressed=false]{opacity:.55}
+.rnd[aria-pressed=false] .on,.rnd[aria-pressed=true] .off{display:none}
+.dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:26px;background:rgba(22,13,66,.86);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);z-index:3;max-width:calc(100% - 20px)}
+.dock button{--c:var(--vio);min-height:60px;min-width:78px;padding:6px 14px;border:0;border-radius:18px;background:var(--panel2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 15px/1.1 'Baloo 2',sans-serif;white-space:nowrap;transition:transform .12s,background .2s}
+.dock button svg{width:26px;height:26px}
+.dock button:active{transform:scale(.94)}
+.dock button[aria-pressed=true]{background:var(--c);color:#170b3d}
+#bExp{--c:var(--aqua)}#bFind{--c:var(--pink)}#bScene{--c:var(--sun)}
+.ask{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));z-index:3;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 20px;border-radius:24px;background:var(--pink);color:#1a0838;box-shadow:0 8px 30px rgba(255,92,138,.35);max-width:calc(100% - 24px)}
+.ask[hidden]{display:none}
+.ask p{margin:0;font:800 clamp(20px,3vw,28px)/1.1 'Baloo 2',sans-serif;text-wrap:balance}
+.ask button{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.55);display:grid;place-items:center;padding:0}
+.ask button svg{width:22px;height:22px}
+.card{position:fixed;z-index:4;right:max(16px,env(safe-area-inset-right,0px));top:calc(72px + env(safe-area-inset-top,0px));bottom:96px;width:min(380px,40vw);overflow-y:auto;background:var(--panel);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.45);-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
+.card[hidden]{display:none}
+.chead{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:12px;align-items:center}
+#mini{width:96px;height:96px}
+.chip{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--c,var(--aqua));color:#140a35;font:700 13px/1.5 'Nunito',sans-serif}
+.card h2{margin:4px 0 0;font:800 clamp(30px,4vw,40px)/1.02 'Baloo 2',sans-serif;letter-spacing:-.01em}
+.ord{margin:2px 0 0;color:var(--soft);font-size:14px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel2);display:grid;place-items:center;padding:0;align-self:start}
+.x svg{width:20px;height:20px}
+.dato{margin:14px 0 12px;padding:12px 14px;border-radius:18px;background:var(--panel2);font-size:17px;line-height:1.45}
+.dato b{color:var(--sun);font-family:'Baloo 2',sans-serif}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.facts div{padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.facts dt{font-size:13px;color:var(--soft)}
+.facts dd{margin:0;font:700 17px/1.2 'Baloo 2',sans-serif}
+.cmp{display:flex;align-items:flex-end;justify-content:center;gap:28px;margin:14px 0 4px;min-height:40px}
+.cmp figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--soft)}
+.cmp i{display:block;border-radius:50%}
+.cmpt{text-align:center;margin:4px 0 0;font:700 16px/1.3 'Baloo 2',sans-serif}
+.cact{display:flex;gap:8px;margin-top:14px}
+.cact button{flex:1;min-height:48px;border-radius:16px;border:0;background:var(--panel2);font:700 16px 'Baloo 2',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px}
+.cact button.go{background:var(--sun);color:#1a0838}
+.cact svg{width:20px;height:20px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;z-index:5;padding:10px 18px;border-radius:20px;background:var(--sun);color:#1a0838;font:800 20px/1.1 'Baloo 2',sans-serif;white-space:nowrap;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,rgba(11,6,48,.35),rgba(11,6,48,.88))}
+.start[hidden]{display:none}
+.sbox{max-width:560px;text-align:center}
+.sbox svg{width:min(220px,45vw);height:auto}
+.sbox h2{font:800 clamp(40px,8vw,72px)/1 'Baloo 2',sans-serif;margin:8px 0 10px;letter-spacing:-.02em;text-wrap:balance}
+.sbox h2 span{color:var(--sun)}
+.sbox p{margin:0 auto 22px;max-width:30em;font-size:17px;color:var(--soft)}
+.big{min-height:68px;padding:0 40px;border-radius:34px;border:0;background:var(--pink);color:#1a0838;font:800 28px/1 'Baloo 2',sans-serif;box-shadow:0 10px 0 #b8325c,0 16px 40px rgba(255,92,138,.4);transition:transform .1s,box-shadow .1s}
+.big:active{transform:translateY(6px);box-shadow:0 4px 0 #b8325c}
+@media (max-width:760px){
+.card{left:10px;right:10px;width:auto;top:auto;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-height:min(48vh,460px);padding:14px 14px 12px;border-radius:22px}
+.chead{grid-template-columns:72px minmax(0,1fr) 44px}
+#mini{width:72px;height:72px}
+.dock button{min-width:70px;padding:6px 10px;font-size:14px}
+.ask{top:calc(96px + env(safe-area-inset-top,0px));left:12px;right:12px;transform:none;justify-content:space-between}
+}
+@media (max-width:400px){.dock button{min-width:62px;padding:6px 8px;font-size:13px}.pill{padding:0 10px}.tools{gap:6px}}
+@media (prefers-reduced-motion:reduce){.toast,.dock button{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-label="Sistema solar animado: toca un planeta"></canvas>
+
+<header class="top">
+  <h1>El universo de <span>Santiago</span></h1>
+  <div class="tools">
+    <div class="pill" id="score" aria-live="polite" title="Estrellas ganadas"><svg viewBox="0 0 24 24"><path fill="#ffc23d" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1 6.1 20.3l1.3-6.5L2.5 9.3l6.6-.8z"/></svg><span id="nStars">0</span></div>
+    <button class="rnd" id="bMusic" aria-pressed="true" aria-label="Música"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="#fff"/><circle cx="17" cy="16" r="3" fill="#fff"/><path class="off" d="M3 3l18 18" stroke="#ff5c8a" stroke-width="2.5"/></svg></button>
+    <button class="rnd" id="bVoice" aria-pressed="true" aria-label="Voz"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path class="on" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="off" d="M16 9l5 6M21 9l-5 6" stroke="#ff5c8a" stroke-width="2.5"/></svg></button>
+  </div>
+</header>
+
+<div class="ask" id="ask" hidden>
+  <p id="askT">¿Dónde está Saturno?</p>
+  <button id="bRepeat" aria-label="Repetir pregunta"><svg viewBox="0 0 24 24" fill="#1a0838"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6" stroke="#1a0838" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  <button id="bSkip" aria-label="Otra pregunta"><svg viewBox="0 0 24 24" fill="none" stroke="#1a0838" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</div>
+
+<aside class="card" id="card" hidden aria-live="polite">
+  <div class="chead">
+    <canvas id="mini" width="192" height="192"></canvas>
+    <div><span class="chip" id="cType">Planeta</span><h2 id="cName">Tierra</h2><p class="ord" id="cOrd"></p></div>
+    <button class="x" id="bClose" aria-label="Cerrar"><svg viewBox="0 0 24 24" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="dato" id="cDato"></p>
+  <dl class="facts" id="cFacts"></dl>
+  <div id="cCmp"></div>
+  <div class="cact">
+    <button id="bHear"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Escuchar</button>
+    <button id="bNext" class="go">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="#1a0838" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+  </div>
+</aside>
+
+<nav class="dock" aria-label="Modos">
+  <button id="bExp" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>Explorar</button>
+  <button id="bFind" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>¡Encuentra!</button>
+  <button id="bScene" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12c0-2 2-3 3.5-2S17 14 14 15.5 7 15 7 11s4-7 8.5-6"/><path d="M12 12c0 2-2 3-3.5 2S7 10 10 8.5s7 .5 7 4.5-4 7-8.5 6"/></svg><span id="lScene">Galaxias</span></button>
+  <button id="bSpeed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17a8 8 0 1116 0"/><path id="needle" d="M12 17l4-5"/></svg><span id="lSpeed">Normal</span></button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<div class="start" id="start">
+  <div class="sbox">
+    <svg viewBox="0 0 220 150" aria-hidden="true"><defs><linearGradient id="rk" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfc6f5"/></linearGradient></defs><circle cx="160" cy="58" r="34" fill="#e4b77a"/><ellipse cx="160" cy="58" rx="58" ry="12" fill="none" stroke="#f3d9a6" stroke-width="5" transform="rotate(-14 160 58)"/><circle cx="40" cy="30" r="3" fill="#fff"/><circle cx="196" cy="128" r="2.5" fill="#fff"/><circle cx="20" cy="110" r="2" fill="#fff"/><g transform="rotate(35 90 85)"><path d="M90 30c16 14 20 40 16 66H74c-4-26 0-52 16-66z" fill="url(#rk)"/><circle cx="90" cy="62" r="8" fill="#2ee6c5" stroke="#8a6bff" stroke-width="4"/><path d="M74 80l-14 20 16-4zM106 80l14 20-16-4z" fill="#ff5c8a"/><path d="M80 96h20l-10 26z" fill="#ffc23d"/></g></svg>
+    <h2>El universo de <span>Santiago</span></h2>
+    <p>Toca los planetas para conocerlos, revienta asteroides, atrapa cometas y viaja a otras galaxias.</p>
+    <button class="big" id="bGo">¡Despegar!</button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#sky'),g=cv.getContext('2d');
+const card=$('#card'),ask=$('#ask'),toastEl=$('#toast');
+const SPEEDS=[{n:'Lento',v:.3,a:-2.3},{n:'Normal',v:1,a:-1.57},{n:'Rápido',v:3.2,a:-.8}];
+const KEY='universo-santiago';
+const st={scene:'sol',mode:'explore',speed:1,music:true,voice:true,stars:0,rocks:0};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k of ['speed','music','voice','stars','rocks'])if(k in s)st[k]=s[k]}catch(e){}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches&&st.speed>0)st.speed=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({speed:st.speed,music:st.music,voice:st.voice,stars:st.stars,rocks:st.rocks}))}catch(e){}};
+
+/* ---------- datos ---------- */
+const P=(o)=>o;
+const BODIES=[
+P({id:'sol',name:'Sol',ar:'el Sol',t:'Estrella',c:'#ffc23d',f:0,s:7,per:0,km:1392700,note:130.8,
+ facts:[['Tamaño','1,392,700 km'],['Temperatura','5,500 °C por fuera'],['Edad','4,600 millones de años'],['Su luz','Tarda 8 minutos en llegar a la Tierra']],
+ dato:'Es una estrella. Dentro del Sol <b>cabrían más de un millón de Tierras</b>.',say:'El Sol. Es una estrella y nos da luz y calor.'}),
+P({id:'mercurio',name:'Mercurio',ar:'Mercurio',t:'Planeta rocoso',c:'#b9b3ad',pos:1,f:.15,s:1.5,per:.24,km:4879,note:659.3,
+ facts:[['Tamaño','4,879 km'],['Distancia al Sol','58 millones de km'],['Gira sobre sí en','59 días'],['Vuelta al Sol','88 días'],['Lunas','0'],['Temperatura','-180 a 430 °C']],
+ dato:'Es el planeta <b>más pequeño</b> y el <b>más rápido</b>: le da la vuelta al Sol en solo 88 días.',say:'Mercurio, el planeta más cercano al Sol.'}),
+P({id:'venus',name:'Venus',ar:'Venus',t:'Planeta rocoso',c:'#f1c27d',pos:2,f:.21,s:2.3,per:.62,km:12104,note:587.3,
+ facts:[['Tamaño','12,104 km'],['Distancia al Sol','108 millones de km'],['Gira sobre sí en','243 días'],['Vuelta al Sol','225 días'],['Lunas','0'],['Temperatura','465 °C']],
+ dato:'Es el planeta <b>más caliente</b> y gira al revés: allá el Sol sale por el oeste.',say:'Venus, el planeta más caliente.'}),
+P({id:'tierra',name:'Tierra',ar:'la Tierra',t:'Planeta rocoso',c:'#3d8bff',pos:3,f:.28,s:2.4,per:1,km:12742,note:523.3,
+ facts:[['Tamaño','12,742 km'],['Distancia al Sol','150 millones de km'],['Gira sobre sí en','24 horas'],['Vuelta al Sol','365 días'],['Lunas','1, la Luna'],['Temperatura','15 °C en promedio']],
+ dato:'Es el único planeta que conocemos <b>con vida</b>. ¡Es nuestra casa!',say:'La Tierra, ¡nuestro hogar!'}),
+P({id:'luna',name:'Luna',ar:'la Luna',t:'Satélite natural',c:'#d9d6e3',moon:1,s:.8,km:3474,note:880,
+ facts:[['Tamaño','3,474 km'],['Distancia a la Tierra','384,400 km'],['Gira sobre sí en','27 días'],['Vuelta a la Tierra','27 días'],['Temperatura','-170 a 120 °C'],['Visitantes','12 astronautas']],
+ dato:'Siempre nos muestra la <b>misma cara</b>. En 1969 los astronautas caminaron sobre ella.',say:'La Luna, la compañera de la Tierra.'}),
+P({id:'marte',name:'Marte',ar:'Marte',t:'Planeta rocoso',c:'#e2603b',pos:4,f:.35,s:1.9,per:1.88,km:6779,note:440,
+ facts:[['Tamaño','6,779 km'],['Distancia al Sol','228 millones de km'],['Gira sobre sí en','24 h 37 min'],['Vuelta al Sol','687 días'],['Lunas','2: Fobos y Deimos'],['Temperatura','-65 °C en promedio']],
+ dato:'Es rojo por el óxido de su suelo. Tiene el volcán más alto del Sistema Solar: el <b>Monte Olimpo</b>.',say:'Marte, el planeta rojo.'}),
+P({id:'ceres',name:'Ceres',ar:'Ceres',t:'Planeta enano',c:'#9d9a94',f:.43,s:1.1,per:4.6,km:939,note:784,
+ facts:[['Tamaño','939 km'],['Dónde vive','Cinturón de asteroides'],['Gira sobre sí en','9 horas'],['Vuelta al Sol','4 años y medio'],['Lunas','0'],['Temperatura','-105 °C']],
+ dato:'Es lo <b>más grande del cinturón de asteroides</b> y tiene manchas brillantes de sal.',say:'Ceres, el planeta enano del cinturón de asteroides.'}),
+P({id:'jupiter',name:'Júpiter',ar:'Júpiter',t:'Gigante gaseoso',c:'#d9a066',pos:5,f:.54,s:5.2,per:11.9,km:139820,note:196,
+ facts:[['Tamaño','139,820 km'],['Distancia al Sol','778 millones de km'],['Gira sobre sí en','10 horas'],['Vuelta al Sol','12 años'],['Lunas','Más de 90: Ío, Europa, Ganímedes, Calisto…'],['Temperatura','-110 °C']],
+ dato:'Es el <b>más grande</b>: cabrían más de 1,300 Tierras. Su Gran Mancha Roja es una tormenta más grande que la Tierra.',say:'Júpiter, el planeta más grande.'}),
+P({id:'saturno',name:'Saturno',ar:'Saturno',t:'Gigante gaseoso',c:'#e8cf8f',pos:6,f:.65,s:4.3,per:29.5,km:116460,note:220,
+ facts:[['Tamaño','116,460 km'],['Distancia al Sol','1,434 millones de km'],['Gira sobre sí en','10 horas y media'],['Vuelta al Sol','29 años'],['Lunas','Más de 270: Titán, Encélado…'],['Temperatura','-140 °C']],
+ dato:'Sus <b>anillos</b> son de hielo y roca. Es tan ligero que flotaría en una bañera gigante.',say:'Saturno, el planeta de los anillos.'}),
+P({id:'urano',name:'Urano',ar:'Urano',t:'Gigante de hielo',c:'#8fe3e8',pos:7,f:.755,s:3.2,per:84,km:50724,note:293.7,
+ facts:[['Tamaño','50,724 km'],['Distancia al Sol','2,871 millones de km'],['Gira sobre sí en','17 horas'],['Vuelta al Sol','84 años'],['Lunas','28: Titania, Oberón, Miranda…'],['Temperatura','-195 °C']],
+ dato:'<b>Gira acostado</b>, como una pelota rodando. También tiene anillos delgaditos.',say:'Urano, el planeta que gira acostado.'}),
+P({id:'neptuno',name:'Neptuno',ar:'Neptuno',t:'Gigante de hielo',c:'#3f6df0',pos:8,f:.845,s:3.1,per:165,km:49244,note:261.6,
+ facts:[['Tamaño','49,244 km'],['Distancia al Sol','4,495 millones de km'],['Gira sobre sí en','16 horas'],['Vuelta al Sol','165 años'],['Lunas','16; la más grande es Tritón'],['Temperatura','-200 °C']],
+ dato:'Tiene los <b>vientos más rápidos</b> del Sistema Solar: más de 2,000 km por hora.',say:'Neptuno, el planeta azul y ventoso.'}),
+P({id:'pluton',name:'Plutón',ar:'Plutón',t:'Planeta enano',c:'#d8b48c',f:.905,s:1.25,per:248,km:2377,note:1046.5,
+ facts:[['Tamaño','2,377 km'],['Distancia al Sol','5,900 millones de km'],['Gira sobre sí en','6 días y 9 horas'],['Vuelta al Sol','248 años'],['Lunas','5; la más grande es Caronte'],['Temperatura','-230 °C']],
+ dato:'Tiene un glaciar con <b>forma de corazón</b>. Hasta 2006 lo llamábamos planeta.',say:'Plutón, el planeta enano con un corazón.'}),
+P({id:'haumea',name:'Haumea',ar:'Haumea',t:'Planeta enano',c:'#e9e6f2',f:.935,s:1.15,per:284,km:1600,note:1174.7,
+ facts:[['Tamaño','2,100 km de largo'],['Distancia al Sol','6,450 millones de km'],['Gira sobre sí en','4 horas'],['Vuelta al Sol','284 años'],['Lunas','2: Hiiaka y Namaka'],['Forma','¡De huevo!']],
+ dato:'Gira tan rápido que se estiró y quedó con <b>forma de huevo</b>. ¡Y tiene un anillo!',say:'Haumea, el planeta enano con forma de huevo.'}),
+P({id:'makemake',name:'Makemake',ar:'Makemake',t:'Planeta enano',c:'#c98a62',f:.965,s:1.1,per:305,km:1430,note:1318.5,
+ facts:[['Tamaño','1,430 km'],['Distancia al Sol','6,850 millones de km'],['Gira sobre sí en','22 horas y media'],['Vuelta al Sol','305 años'],['Lunas','1'],['Temperatura','-240 °C']],
+ dato:'Lo descubrieron cerca de la Pascua de 2005; por eso su apodo fue <b>“Conejito de Pascua”</b>.',say:'Makemake, un planeta enano muy lejano.'}),
+P({id:'eris',name:'Eris',ar:'Eris',t:'Planeta enano',c:'#f2f0f7',f:.995,s:1.25,per:557,km:2326,note:1568,
+ facts:[['Tamaño','2,326 km'],['Distancia al Sol','10,100 millones de km'],['Gira sobre sí en','16 días'],['Vuelta al Sol','557 años'],['Lunas','1: Disnomia'],['Temperatura','-240 °C']],
+ dato:'Es casi del tamaño de Plutón. Por ella los científicos inventaron la palabra <b>“planeta enano”</b>.',say:'Eris, el planeta enano más lejano.'})
+];
+const BY={};BODIES.forEach(b=>BY[b.id]=b);
+const EXTRA={
+ cometa:{id:'cometa',name:'Cometa Halley',ar:'el cometa',t:'Cometa',c:'#9fe8ff',facts:[['Núcleo','15 km de largo'],['Vuelve cada','76 años'],['Próxima visita','Año 2061'],['Hecho de','Hielo, polvo y roca']],
+  dato:'Su <b>cola siempre apunta lejos del Sol</b>, porque el viento solar la empuja.',say:'¡Un cometa! Es una bola de hielo y polvo con una cola larguísima.'},
+ cinturon:{id:'cinturon',name:'Cinturón de asteroides',ar:'el cinturón',t:'Asteroides',c:'#b5aca3',facts:[['Dónde','Entre Marte y Júpiter'],['Cuántos','Millones de rocas'],['El más grande','Ceres, planeta enano'],['Otros famosos','Vesta y Palas']],
+  dato:'En las películas se ven amontonados, pero <b>en verdad están muy separados</b> entre sí.',say:'¡El cinturón de asteroides! Sigue tocando para reventarlos.'}
+};
+const GALS=[
+ {id:'via',name:'Vía Láctea',ar:'la Vía Láctea',kind:'bar',tilt:.5,pa:-.25,spin:1,seed:11,core:'#ffe6b0',arm:['#9fc0ff','#d6e4ff','#ff9fd0','#ffffff'],
+  facts:[['Tipo','Espiral barrada'],['Ancho','100,000 años luz'],['Estrellas','100,000 a 400,000 millones'],['En su centro','Un agujero negro: Sagitario A*']],
+  dato:'<b>¡Aquí vivimos!</b> Nuestro Sistema Solar está en uno de sus brazos y tarda 230 millones de años en darle la vuelta.',say:'La Vía Láctea, nuestra galaxia. ¡Aquí vivimos!'},
+ {id:'andromeda',name:'Andrómeda',ar:'Andrómeda',kind:'spiral',arms:2,turns:1.3,tilt:.36,pa:.6,spin:.8,seed:23,core:'#ffe2b8',arm:['#b9c8ff','#ffd9b0','#ffffff','#ffb6d9'],
+  facts:[['Tipo','Espiral'],['Distancia','2.5 millones de años luz'],['Estrellas','Un billón'],['Ancho','220,000 años luz']],
+  dato:'Es la galaxia grande más cercana y <b>viene hacia nosotros</b>: en unos 4,500 millones de años chocará con la Vía Láctea.',say:'Andrómeda, la galaxia que viene hacia nosotros.'},
+ {id:'triangulo',name:'Triángulo',ar:'la galaxia del Triángulo',kind:'spiral',arms:3,turns:.9,tilt:.75,pa:-.9,spin:1.2,seed:37,core:'#fff0d0',arm:['#8fb0ff','#ff8fc0','#bfe0ff'],
+  facts:[['Tipo','Espiral'],['Distancia','2.7 millones de años luz'],['Estrellas','40,000 millones'],['Ancho','60,000 años luz']],
+  dato:'Es de las cosas <b>más lejanas que se pueden ver sin telescopio</b>, en un cielo muy oscuro.',say:'La galaxia del Triángulo.'},
+ {id:'remolino',name:'Remolino',ar:'la galaxia Remolino',kind:'m51',arms:2,turns:1.05,tilt:.92,pa:.3,spin:1,seed:41,core:'#ffe0a8',arm:['#9fb8ff','#ff7fb0','#ffffff'],
+  facts:[['Tipo','Espiral'],['Distancia','31 millones de años luz'],['Compañera','Una galaxia enana'],['Ancho','76,000 años luz']],
+  dato:'Tiene una <b>galaxia amiguita pegada</b> en la punta de uno de sus brazos.',say:'La galaxia Remolino, con su amiguita.'},
+ {id:'sombrero',name:'Sombrero',ar:'la galaxia Sombrero',kind:'sombrero',tilt:1,pa:-.08,spin:0,seed:53,core:'#fff1c9',arm:['#ffe6c0','#ffffff','#ffd7a0'],
+  facts:[['Tipo','Espiral, vista de lado'],['Distancia','30 millones de años luz'],['Estrellas','800,000 millones'],['Su cinturón','Polvo oscuro']],
+  dato:'Parece un <b>sombrero mexicano</b> por su gran cinturón de polvo oscuro.',say:'La galaxia Sombrero.'},
+ {id:'magallanes',name:'Nube de Magallanes',ar:'la Nube de Magallanes',kind:'irr',tilt:.8,pa:.2,spin:.25,seed:67,core:'#fff',arm:['#bcd0ff','#ffffff','#ff8fb8','#cfe0ff'],
+  facts:[['Tipo','Irregular'],['Distancia','160,000 años luz'],['Estrellas','30,000 millones'],['Se ve desde','El sur del mundo']],
+  dato:'Es una <b>galaxia vecina</b> que da vueltas alrededor de la nuestra. Tiene la nebulosa Tarántula.',say:'La Gran Nube de Magallanes, nuestra vecina.'},
+ {id:'rueda',name:'Rueda de Carro',ar:'la galaxia Rueda de Carro',kind:'ring',tilt:.7,pa:-.5,spin:.7,seed:79,core:'#ffd890',arm:['#7fb2ff','#b8d4ff','#ff8fc0'],
+  facts:[['Tipo','Anillo'],['Distancia','500 millones de años luz'],['Ancho','150,000 años luz'],['Por qué','Un choque de galaxias']],
+  dato:'Otra galaxia la atravesó y la dejó con <b>forma de anillo</b>, como una ola en un estanque.',say:'La galaxia Rueda de Carro.'}
+];
+GALS.forEach(x=>{x.t='Galaxia';x.c='#b9a6ff';x.rot=0;BY[x.id]=x});
+const ORDER={sol:['sol','mercurio','venus','tierra','luna','marte','ceres','jupiter','saturno','urano','neptuno','pluton','haumea','makemake','eris'],gal:GALS.map(x=>x.id)};
+const CLUES=[
+ ['¿Cuál es el planeta rojo?','marte'],['¿Cuál es el planeta más grande?','jupiter'],['¿Qué planeta tiene los anillos más grandes?','saturno'],
+ ['¿En qué planeta vivimos?','tierra'],['¿Cuál es el planeta más caliente?','venus'],['¿Qué planeta está más cerca del Sol?','mercurio'],
+ ['¿Qué planeta gira acostado?','urano'],['¿Qué planeta tiene los vientos más fuertes?','neptuno'],['¿Qué planeta enano tiene un corazón?','pluton'],
+ ['¿Qué planeta enano tiene forma de huevo?','haumea'],['¿Qué planeta enano vive entre los asteroides?','ceres'],['¿Quién da vueltas alrededor de la Tierra?','luna'],
+ ['¿Cuál es nuestra estrella?','sol'],['¿Qué planeta enano está más lejos?','eris'],['¿Qué planeta enano se apodaba Conejito de Pascua?','makemake'],
+ ['¿Qué planeta tiene la Gran Mancha Roja?','jupiter'],['¿Qué planeta tiene el volcán más alto?','marte'],
+ ['¿Cuál es nuestra galaxia?','via','gal'],['¿Qué galaxia parece un sombrero?','sombrero','gal'],['¿Qué galaxia tiene forma de anillo?','rueda','gal'],
+ ['¿Qué galaxia va a chocar con la nuestra?','andromeda','gal'],['¿Qué galaxia tiene una amiguita pegada?','remolino','gal'],['¿Qué galaxia es nuestra vecina del sur?','magallanes','gal']
+];
+
+/* ---------- utilidades ---------- */
+const rnd=seed=>{let s=seed;return()=>(s=s*16807%2147483647)/2147483647};
+const R0=rnd(7);
+const gauss=r=>(r()+r()+r()-1.5)/1.5;
+const TAU=Math.PI*2;
+let W=0,H=0,DPR=1,T=0;
+const L={cx:0,cy:0,R:100,sx:1,sy:1,left:0,top:0,aw:100,ah:100};let TG={...L};let first=true;
+
+/* ---------- fondo ---------- */
+const bg=document.createElement('canvas');let twk=[];
+function paintBg(){
+ bg.width=W*DPR;bg.height=H*DPR;const b=bg.getContext('2d');b.scale(DPR,DPR);
+ const gr=b.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#120a44');gr.addColorStop(.55,'#0b0630');gr.addColorStop(1,'#07041f');b.fillStyle=gr;b.fillRect(0,0,W,H);
+ const r=rnd(99);
+ [['#ff5c8a',.12],['#8a6bff',.16],['#2ee6c5',.08],['#8a6bff',.1]].forEach(([c,a])=>{const x=r()*W,y=r()*H,rad=(.25+r()*.35)*Math.max(W,H);const n=b.createRadialGradient(x,y,0,x,y,rad);n.addColorStop(0,c);n.addColorStop(1,'rgba(0,0,0,0)');b.globalAlpha=a;b.fillStyle=n;b.fillRect(0,0,W,H)});
+ b.globalAlpha=1;const N=Math.round(W*H/2600);
+ for(let i=0;i<N;i++){const s=r();b.fillStyle=s>.93?'#ffe9c4':s>.86?'#c9d8ff':'#fff';b.globalAlpha=.25+r()*.7;b.beginPath();b.arc(r()*W,r()*H,s>.97?1.6:s>.8?1.1:.6,0,TAU);b.fill()}
+ twk=Array.from({length:40},()=>({x:r()*W,y:r()*H,p:r()*TAU,s:.8+r()*1.4}));
+}
+
+/* ---------- objetos del cielo ---------- */
+BODIES.forEach((b,i)=>{b.a=R0()*TAU;b.x=0;b.y=0;b.r=4});
+const rocks=Array.from({length:150},()=>({a:R0()*TAU,f:.395+R0()*.075,s:.5+R0()*1.1,alive:1,t:0,tone:120+R0()*70|0}));
+const kuiper=Array.from({length:180},()=>({a:R0()*TAU,f:.875+R0()*.14,s:R0()}));
+const comet={on:0,t:0,dur:10,x:0,y:0,p:[]};let cometWait=4;
+const parts=[];
+
+/* ---------- dibujo de planetas ---------- */
+function ball(c,x,y,r,cols,la){const hx=x+Math.cos(la)*r*.45,hy=y+Math.sin(la)*r*.45;const gr=c.createRadialGradient(hx,hy,r*.1,x,y,r);gr.addColorStop(0,cols[0]);gr.addColorStop(.55,cols[1]);gr.addColorStop(1,cols[2]);c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function blob(c,x,y,rx,ry,col,a=1,rot=0){c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,TAU);c.fill();c.globalAlpha=1}
+function shade(c,x,y,r,la){const gr=c.createLinearGradient(x+Math.cos(la)*r,y+Math.sin(la)*r,x-Math.cos(la)*r,y-Math.sin(la)*r);gr.addColorStop(0,'rgba(8,3,30,0)');gr.addColorStop(.42,'rgba(8,3,30,.04)');gr.addColorStop(1,'rgba(8,3,30,.82)');c.fillStyle=gr;c.beginPath();c.arc(x,y,r+.5,0,TAU);c.fill()}
+function ring(c,x,y,r,rx,ry,rot,cols,half){c.save();c.translate(x,y);c.rotate(rot);for(let i=0;i<cols.length;i++){const k=rx*(1+i*.13);c.strokeStyle=cols[i][0];c.globalAlpha=cols[i][1];c.lineWidth=Math.max(1,r*cols[i][2]);c.beginPath();c.ellipse(0,0,k,k*ry/rx,0,half?Math.PI:0,half?TAU:Math.PI);c.stroke()}c.restore();c.globalAlpha=1}
+function drawSun(c,x,y,r,t){
+ const glow=c.createRadialGradient(x,y,r*.6,x,y,r*3.2);glow.addColorStop(0,'rgba(255,190,60,.55)');glow.addColorStop(.35,'rgba(255,120,40,.18)');glow.addColorStop(1,'rgba(255,90,40,0)');c.fillStyle=glow;c.beginPath();c.arc(x,y,r*3.2,0,TAU);c.fill();
+ c.save();c.translate(x,y);c.rotate(t*.05);c.fillStyle='rgba(255,200,80,.35)';
+ for(let i=0;i<14;i++){const k=1.18+.1*Math.sin(t*1.7+i*1.9);c.rotate(TAU/14);c.beginPath();c.moveTo(r*.85,-r*.14);c.quadraticCurveTo(r*k*1.15,0,r*.85,r*.14);c.fill()}
+ c.restore();
+ const gr=c.createRadialGradient(x-r*.25,y-r*.25,r*.1,x,y,r);gr.addColorStop(0,'#fffbe0');gr.addColorStop(.45,'#ffd34d');gr.addColorStop(1,'#ff7a1a');c.fillStyle=gr;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();
+ c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.clip();const rr=rnd(5);for(let i=0;i<9;i++)blob(c,x+(rr()-.5)*1.6*r,y+(rr()-.5)*1.6*r,r*(.12+rr()*.18),r*(.08+rr()*.1),'#ffb030',.35+.15*Math.sin(t*2+i));c.restore();
+}
+function drawBody(c,b,x,y,r,la,t){
+ const id=b.id;if(id==='sol')return drawSun(c,x,y,r,t);
+ if(id==='saturno')ring(c,x,y,r,r*1.55,r*.5,-.32,[['#c9b07a',.8,.16],['#efdcae',.9,.2],['#b49a68',.7,.14],['#e8d6a8',.6,.1]],1);
+ if(id==='urano')ring(c,x,y,r,r*1.6,r*.38,1.45,[['#cdeff2',.5,.05],['#cdeff2',.35,.04]],1);
+ if(id==='haumea')ring(c,x,y,r,r*1.9,r*.45,-.2,[['#ffffff',.45,.05]],1);
+ c.save();c.translate(x,y);if(id==='haumea'){c.rotate(.5);c.scale(1.45,.8)}
+ const pal={mercurio:['#d9d4cf','#a39d97','#5f5953'],venus:['#fff0c8','#e9bd74','#a86f2f'],tierra:['#9fd0ff','#2f7ef0','#123b8c'],marte:['#ffb08a','#d9552f','#7a2612'],ceres:['#c9c5bf','#8f8a84','#4b4743'],
+  jupiter:['#fbe2bf','#d59b63','#8a5a33'],saturno:['#fff2cc','#e3c88a','#9f8450'],urano:['#e0fdff','#86dde3','#3c8f9c'],neptuno:['#9fbcff','#3a63e8','#152a86'],
+  pluton:['#f4dcc0','#c9a07a','#6e4f37'],haumea:['#ffffff','#dcd8e8','#8f8aa3'],makemake:['#f2c5a4','#c07c54','#6b3a22'],eris:['#ffffff','#e4e1ee','#9893ac'],luna:['#f4f2fa','#c9c5d4','#77738a']}[id]||['#fff','#aaa','#555'];
+ ball(c,0,0,r,pal,la);
+ c.save();c.beginPath();c.arc(0,0,r,0,TAU);c.clip();
+ const sp=(t*.06)%2;
+ if(id==='tierra'){[[-.35,-.2,.38,.24],[.3,.12,.26,.38],[-.05,.5,.22,.13],[.6,-.45,.2,.12]].forEach(([bx,by,w,h])=>{let px=((bx+sp+1)%2)-1;blob(c,px*r*1.3,by*r,w*r,h*r,'#4cc36a',.95);blob(c,(px-2)*r*1.3,by*r,w*r,h*r,'#4cc36a',.95)});
+  blob(c,0,-r*.95,r*.6,r*.18,'#fff',.9);blob(c,0,r*.96,r*.5,r*.15,'#fff',.85);[[-.2,-.5],[.4,.3],[-.5,.25]].forEach(([a,b2])=>blob(c,a*r,b2*r,r*.35,r*.07,'#fff',.55,-.3))}
+ else if(id==='jupiter'){const bands=[[-.75,.12,'#a86b3c'],[-.45,.1,'#f6dcb6'],[-.2,.14,'#b97a46'],[.1,.12,'#fbe8c8'],[.35,.14,'#a96a3a'],[.62,.1,'#e9c79c']];bands.forEach(([y0,h,col])=>{c.fillStyle=col;c.globalAlpha=.75;c.fillRect(-r,y0*r,2*r,h*r)});c.globalAlpha=1;blob(c,(.25-((sp*.5)%1)*.0)*r,.38*r,r*.24,r*.12,'#c4472a',.95);blob(c,.25*r,.38*r,r*.14,r*.06,'#e07a55',.9)}
+ else if(id==='saturno'){[[-.5,.12,'#d8bb7c'],[-.15,.1,'#f7e6bf'],[.2,.14,'#cfb070'],[.5,.1,'#efdcae']].forEach(([y0,h,col])=>{c.fillStyle=col;c.globalAlpha=.6;c.fillRect(-r,y0*r,2*r,h*r)});c.globalAlpha=1}
+ else if(id==='marte'){[[-.3,.1,.35,.15],[.3,-.25,.25,.12],[.1,.35,.3,.1]].forEach(([a,b2,w,h])=>blob(c,a*r,b2*r,w*r,h*r,'#9e3418',.55));blob(c,0,-r*.93,r*.4,r*.14,'#fff',.95)}
+ else if(id==='venus'){[[-.3,.5],[.1,.4],[.45,.35]].forEach(([a,w])=>blob(c,0,a*r,r*1.1,r*w*.3,'#fff6dc',.35,.15))}
+ else if(id==='neptuno'){blob(c,-.2*r,.15*r,r*.22,r*.13,'#0d1c66',.8);blob(c,.15*r,-.35*r,r*.4,r*.05,'#d8e4ff',.6)}
+ else if(id==='urano'){blob(c,0,0,r*1.1,r*.25,'#bff4f6',.25,1.45)}
+ else if(id==='pluton'){c.fillStyle='#fff4e6';c.globalAlpha=.9;const hx=.15*r,hy=.12*r,k=r*.22;c.beginPath();c.arc(hx-k*.5,hy-k*.2,k*.55,0,TAU);c.arc(hx+k*.5,hy-k*.2,k*.55,0,TAU);c.fill();c.beginPath();c.moveTo(hx-k*1.03,hy-k*.05);c.lineTo(hx,hy+k*1.05);c.lineTo(hx+k*1.03,hy-k*.05);c.fill();c.globalAlpha=1;blob(c,-.5*r,.1*r,r*.25,r*.3,'#7a4b2c',.6)}
+ else if(id==='ceres'){blob(c,.15*r,-.1*r,r*.1,r*.07,'#ffffff',.95);blob(c,-.3*r,.3*r,r*.2,r*.2,'#6b6762',.6)}
+ else if(id==='mercurio'||id==='luna'){[[-.3,-.3,.22],[.35,.1,.16],[-.1,.4,.13],[.2,-.45,.1],[-.5,.15,.1]].forEach(([a,b2,k])=>{blob(c,a*r,b2*r,k*r,k*r,id==='luna'?'#9f9bb0':'#7d7670',.6);blob(c,a*r-k*r*.2,b2*r-k*r*.2,k*r*.7,k*r*.7,'#fff',.15)})}
+ else if(id==='makemake'){blob(c,.2*r,.2*r,r*.35,r*.25,'#8a4a2a',.5)}
+ c.restore();
+ if(['tierra','neptuno','urano','venus'].includes(id)){c.strokeStyle=id==='venus'?'rgba(255,230,170,.5)':'rgba(170,220,255,.55)';c.lineWidth=Math.max(1,r*.08);c.beginPath();c.arc(0,0,r,0,TAU);c.stroke()}
+ c.restore();
+ shade(c,x,y,id==='haumea'?r*1.2:r,la);
+ if(id==='saturno')ring(c,x,y,r,r*1.55,r*.5,-.32,[['#c9b07a',.8,.16],['#efdcae',.9,.2],['#b49a68',.7,.14],['#e8d6a8',.6,.1]],0);
+ if(id==='urano')ring(c,x,y,r,r*1.6,r*.38,1.45,[['#cdeff2',.5,.05],['#cdeff2',.35,.04]],0);
+ if(id==='haumea')ring(c,x,y,r,r*1.9,r*.45,-.2,[['#ffffff',.45,.05]],0);
+}
+
+/* ---------- galaxias ---------- */
+const GR=150;
+function renderGal(x){
+ const S=Math.ceil(GR*2*Math.min(2,DPR||1)),c=document.createElement('canvas');c.width=c.height=S;const k=c.getContext('2d');k.scale(S/(2*GR),S/(2*GR));k.translate(GR,GR);
+ const r=rnd(x.seed),R=GR;
+ const dot=(px,py,s,col,a)=>{k.globalAlpha=a;k.fillStyle=col;k.fillRect(px-s/2,py-s/2,s,s)};
+ const glow=(px,py,rad,col,a,sy=1)=>{k.save();k.translate(px,py);k.scale(1,sy);const gr=k.createRadialGradient(0,0,0,0,0,rad);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');k.globalAlpha=a;k.fillStyle=gr;k.beginPath();k.arc(0,0,rad,0,TAU);k.fill();k.restore()};
+ const pick=()=>x.arm[(r()*x.arm.length)|0];
+ k.globalCompositeOperation='lighter';
+ const spiral=(arms,turns,r0,N,spread)=>{for(let i=0;i<N;i++){const t=Math.pow(r(),.75),arm=i%arms,th=t*turns*TAU+arm*TAU/arms+gauss(r)*spread*(1.1-t*.6),rr=(r0+(1-r0)*t)*R*.92+gauss(r)*R*.07;dot(Math.cos(th)*rr,Math.sin(th)*rr,1.4+r()*3,t<.18?x.core:pick(),.16+r()*.55)}
+  for(let i=0;i<N*.4;i++){const a=r()*TAU,rr=Math.abs(gauss(r))*R*.8;dot(Math.cos(a)*rr,Math.sin(a)*rr,1.2+r()*1.6,'#c9c3ff',.12+r()*.22)}};
+ if(x.kind==='spiral'||x.kind==='m51'){glow(0,0,R*.85,'rgba(150,170,255,.35)',.7);spiral(x.arms,x.turns,.05,2600,.75);glow(0,0,R*.36,x.core,1);glow(0,0,R*.1,'#fff',1);
+  if(x.kind==='m51'){const th=x.turns*TAU,px=Math.cos(th)*R*.8,py=Math.sin(th)*R*.8;glow(px,py,R*.22,'#ffe4b0',.95);glow(px,py,R*.1,'#fff',.8)}}
+ else if(x.kind==='bar'){glow(0,0,R*.85,'rgba(160,170,255,.35)',.7);for(let i=0;i<500;i++)dot((r()-.5)*R*.62,gauss(r)*R*.06,1+r()*2,x.core,.3+r()*.5);spiral(2,1.15,.28,2800,.65);glow(0,0,R*.3,x.core,.9,.6);glow(0,0,R*.08,'#fff',1)}
+ else if(x.kind==='sombrero'){glow(0,0,R*.62,x.core,.95,.6);for(let i=0;i<2400;i++){const px=gauss(r)*R*.9;dot(px,gauss(r)*R*.05*(1-Math.abs(px)/R),1+r()*2,pick(),.25+r()*.5)}glow(0,0,R*.16,'#fff',1,.8);
+  k.globalCompositeOperation='source-over';k.strokeStyle='rgba(28,12,24,.9)';k.lineWidth=R*.05;k.beginPath();k.ellipse(0,R*.03,R*.86,R*.09,0,.05,Math.PI-.05);k.stroke();k.strokeStyle='rgba(28,12,24,.5)';k.lineWidth=R*.025;k.beginPath();k.ellipse(0,R*.02,R*.9,R*.1,0,Math.PI+.1,TAU-.1);k.stroke()}
+ else if(x.kind==='ring'){for(let i=0;i<2600;i++){const a=r()*TAU,rr=R*(.78+gauss(r)*.07);dot(Math.cos(a)*rr,Math.sin(a)*rr*.95,1+r()*2.2,pick(),.25+r()*.6)}
+  for(let i=0;i<500;i++){const a=r()*TAU,rr=R*(.3+r()*.45);dot(Math.cos(a)*rr,Math.sin(a)*rr,.8+r(),'#aac4ff',.08+r()*.15)}glow(0,0,R*.22,x.core,.95);glow(0,0,R*.08,'#fff',1)}
+ else{const cl=Array.from({length:7},()=>[gauss(r)*R*.45,gauss(r)*R*.3,R*(.12+r()*.18)]);cl.forEach(([cx0,cy0,s])=>{glow(cx0,cy0,s*1.6,'rgba(170,190,255,.6)',.4);for(let i=0;i<380;i++)dot(cx0+gauss(r)*s,cy0+gauss(r)*s,1+r()*2,pick(),.2+r()*.6)});glow(cl[0][0],cl[0][1],R*.12,'#ff7fb0',.9)}
+ return c;
+}
+let galImg=[];let galDPR=0;
+function galPos(i){const {left,top,aw,ah}=L;const n=GALS.length;let cols=Math.max(2,Math.min(4,Math.round(Math.sqrt(n*aw/ah))));const rows=Math.ceil(n/cols);const cw=aw/cols,ch=ah/rows;const row=Math.floor(i/cols),inRow=Math.min(cols,n-row*cols),col=i-row*cols;return{x:left+(aw-inRow*cw)/2+cw*(col+.5),y:top+ch*(row+.5)-8,r:Math.min(cw*.46,ch*.4)}}
+
+/* ---------- sonido ---------- */
+const m2f=m=>440*2**((m-69)/12);
+const CH=[[53,57,60,64],[48,55,62,64],[45,52,55,60],[43,50,55,59]],PENT=[72,74,76,79,81,84,86,88];
+let AC=null,master,musicG,sfxG,delay,noiseBuf,nextChord=0,chordI=0;
+function audioInit(){
+ if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
+ try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null;return}
+ master=AC.createGain();master.gain.value=.85;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination);
+ musicG=AC.createGain();musicG.gain.value=st.music?.5:0;musicG.connect(master);
+ sfxG=AC.createGain();sfxG.gain.value=.8;sfxG.connect(master);
+ delay=AC.createDelay(1);delay.delayTime.value=.43;const fb=AC.createGain();fb.gain.value=.4;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;delay.connect(lp);lp.connect(fb);fb.connect(delay);const wet=AC.createGain();wet.gain.value=.45;lp.connect(wet);wet.connect(master);
+ noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ nextChord=AC.currentTime+.2;setInterval(sched,250);
+}
+function tone(f,t,d,type,v,dest,a=.01,send=0,f2=0){const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+a);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn);gn.connect(dest);if(send){const s=AC.createGain();s.gain.value=send;gn.connect(s);s.connect(delay)}o.start(t);o.stop(t+d+.05)}
+function padNote(f,t,d,v){const gn=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(v,t+2.5);gn.gain.setValueAtTime(v,t+d-2.8);gn.gain.linearRampToValueAtTime(0,t+d);[['sine',0],['triangle',8]].forEach(([ty,dt])=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.1)});lp.connect(gn);gn.connect(musicG)}
+function sched(){if(!AC||!st.music||document.hidden)return;const now=AC.currentTime;if(nextChord<now)nextChord=now+.1;
+ while(nextChord<now+.8){const ch=CH[chordI++%CH.length];ch.forEach(m=>padNote(m2f(m),nextChord,9.6,.045));tone(m2f(ch[0]-12),nextChord,8,'sine',.1,musicG,1.6);
+  for(let k=0;k<6;k++)if(Math.random()<.6)tone(m2f(PENT[(Math.random()*PENT.length)|0]),nextChord+k*1.33+Math.random()*.25,1.8,'sine',.045,musicG,.005,.7);
+  nextChord+=8}}
+function noise(t,d,f0,f1,v,q=1){const s=AC.createBufferSource();s.buffer=noiseBuf;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+d);const gn=AC.createGain();gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(bp);bp.connect(gn);gn.connect(sfxG);s.start(t);s.stop(t+d)}
+const SFX={
+ bell(f){if(!AC)return;const t=AC.currentTime;tone(f,t,1.9,'sine',.32,sfxG,.005,.35);tone(f*2.01,t,1.1,'sine',.1,sfxG,.005);tone(f*3.98,t,.5,'sine',.04,sfxG,.005)},
+ pop(f=160){if(!AC)return;const t=AC.currentTime;noise(t,.32,2400,180,.55,1.4);tone(f,t,.3,'triangle',.3,sfxG,.003,0,f*.4)},
+ yay(){if(!AC)return;const t=AC.currentTime;[72,76,79,84,88].forEach((m,i)=>{tone(m2f(m),t+i*.09,.6,'triangle',.18,sfxG,.005,.3);tone(m2f(m+12),t+i*.09,.4,'sine',.06,sfxG,.005)})},
+ boop(){if(!AC)return;const t=AC.currentTime;tone(330,t,.35,'triangle',.22,sfxG,.01,0,200)},
+ whoosh(){if(!AC)return;const t=AC.currentTime;noise(t,1.4,250,3200,.3,.8);tone(1568,t+.2,1.2,'sine',.08,sfxG,.01,.5)},
+ click(){if(!AC)return;const t=AC.currentTime;tone(990,t,.12,'sine',.12,sfxG,.002)}
+};
+function setMusic(on){st.music=on;$('#bMusic').setAttribute('aria-pressed',on);if(AC){musicG.gain.cancelScheduledValues(AC.currentTime);musicG.gain.setTargetAtTime(on?.5:0,AC.currentTime,.3);if(on)nextChord=AC.currentTime+.2}save()}
+
+/* ---------- voz ---------- */
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));voice=vs.find(v=>/MX|US|419/i.test(v.lang))||vs[0]||null}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(txt){if(!st.voice)return;try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(txt.replace(/<[^>]+>/g,''));u.lang=voice?voice.lang:'es-MX';if(voice)u.voice=voice;u.rate=.95;u.pitch=1.12;
+ u.onstart=()=>{if(AC&&st.music)musicG.gain.setTargetAtTime(.18,AC.currentTime,.2)};u.onend=u.onerror=()=>{if(AC&&st.music)musicG.gain.setTargetAtTime(.5,AC.currentTime,.4)};s.speak(u)}catch(e){}}
+
+/* ---------- interfaz ---------- */
+let toastT=0;
+function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1800)}
+function paintScore(){$('#nStars').textContent=st.stars}
+let sel=null,beltShown=false;
+const fmt=n=>n.toLocaleString('en-US');
+function openCard(b){
+ sel=b;card.hidden=false;card.scrollTop=0;
+ $('#cType').textContent=b.t;$('#cType').style.setProperty('--c',b.c);$('#cName').textContent=b.name;
+ $('#cOrd').textContent=b.pos?`Planeta número ${b.pos} desde el Sol`:b.id==='luna'?'Da vueltas alrededor de la Tierra':b.t==='Planeta enano'?(b.id==='ceres'?'Entre Marte y Júpiter':'Más allá de Neptuno'):b.t==='Galaxia'?'Una isla de estrellas':'';
+ $('#cDato').innerHTML=b.dato;
+ $('#cFacts').innerHTML=b.facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+ let cmp='';
+ if(b.km&&b.id!=='tierra'){const e=12742,big=Math.max(e,b.km),px=k=>Math.max(3,Math.round(k/big*92));const ratio=b.km/e;
+  const nice=v=>v>=10?Math.round(v):v.toFixed(1).replace('.0','');
+  const txt=ratio>=1.5?`¡Es ${nice(ratio)} veces más ancho que la Tierra!`:ratio>.9?'¡Casi igual de ancho que la Tierra!':`La Tierra es ${nice(1/ratio)} veces más ancha`;
+  cmp=`<div class="cmp"><figure><i style="width:${px(e)}px;height:${px(e)}px;background:radial-gradient(circle at 35% 35%,#9fd0ff,#2f7ef0 60%,#123b8c)"></i>Tierra</figure><figure><i style="width:${px(b.km)}px;height:${px(b.km)}px;background:${b.c}"></i>${b.name}</figure></div><p class="cmpt">${txt}</p>`}
+ $('#cCmp').innerHTML=cmp;
+ drawMini(b);
+ requestAnimationFrame(retarget);
+}
+function closeCard(){card.hidden=true;sel=null;requestAnimationFrame(retarget)}
+function drawMini(b){const m=$('#mini'),c=m.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,192,192);
+ if(b.t==='Galaxia'){const i=GALS.indexOf(b),img=galImg[i];if(img){c.save();c.translate(96,96);c.rotate(b.pa);c.scale(1,b.tilt);c.drawImage(img,-90,-90,180,180);c.restore()}return}
+ if(b.id==='cometa'){c.save();c.translate(96,96);const gr=c.createLinearGradient(-10,10,-90,90);gr.addColorStop(0,'rgba(200,240,255,.9)');gr.addColorStop(1,'rgba(120,180,255,0)');c.fillStyle=gr;c.beginPath();c.moveTo(16,-14);c.lineTo(-90,70);c.lineTo(-70,90);c.lineTo(14,16);c.fill();blob(c,10,-10,14,14,'#fff',1);c.restore();return}
+ if(b.id==='cinturon'){const r=rnd(3);for(let i=0;i<26;i++){const x=20+r()*152,y=40+r()*112,s=4+r()*14;blob(c,x,y,s,s*.8,'#a59d95',1,r()*3);blob(c,x-s*.25,y-s*.25,s*.5,s*.4,'#d8d0c8',.6)}return}
+ const k=b.id==='sol'?62:b.id==='saturno'?42:b.id==='haumea'?40:b.id==='urano'?50:66;drawBody(c,b,96,96,k,-2.3,T);
+}
+function setMode(m){st.mode=m;$('#bExp').setAttribute('aria-pressed',m==='explore');$('#bFind').setAttribute('aria-pressed',m==='find');
+ if(m==='find'){closeCard();ask.hidden=false;nextQ()}else{ask.hidden=true;Q=null}requestAnimationFrame(retarget)}
+function setScene(s){st.scene=s;$('#bScene').setAttribute('aria-pressed',s==='gal');$('#lScene').textContent=s==='gal'?'Sistema Solar':'Galaxias';closeCard();
+ SFX.whoosh();say(s==='gal'?'¡Viajamos a las galaxias!':'¡De regreso al Sistema Solar!');if(st.mode==='find')setTimeout(nextQ,1400)}
+function setSpeed(i){st.speed=i;$('#lSpeed').textContent=SPEEDS[i].n;const a=SPEEDS[i].a;$('#needle').setAttribute('d',`M12 17l${(Math.cos(a)*6).toFixed(2)} ${(Math.sin(a)*6).toFixed(2)}`);save()}
+
+/* ---------- juego ---------- */
+let Q=null,lastQ='',qLock=false;
+function nextQ(){
+ const sc=st.scene,pool=[];
+ CLUES.forEach(([q,id,s])=>{if((s||'sol')===sc)pool.push({q,id})});
+ const objs=sc==='gal'?GALS:BODIES;objs.forEach(b=>pool.push({q:`¿Dónde está ${b.ar}?`,id:b.id}));
+ let q;do{q=pool[(Math.random()*pool.length)|0]}while(pool.length>1&&q.id===lastQ);
+ Q=q;lastQ=q.id;qLock=false;$('#askT').textContent=q.q;say(q.q);
+}
+function answer(b,x,y){
+ if(!Q||qLock)return;
+ if(b.id===Q.id){qLock=true;st.stars++;paintScore();save();SFX.yay();burst(x,y,40,true);
+  const praise=['¡Muy bien!','¡Excelente!','¡Eres un astronauta!','¡Súper!','¡Lo encontraste!'][(Math.random()*5)|0];
+  say(`${praise} ${b.ar[0].toUpperCase()+b.ar.slice(1)}.`);toast(st.stars%5===0?`¡${st.stars} estrellas!`:praise);
+  if(st.stars%5===0)setTimeout(()=>{burst(W/2,H/2,90,true);SFX.yay()},500);
+  setTimeout(nextQ,2600)}
+ else{SFX.boop();say(`Ese es ${b.ar}. ¡Intenta otra vez!`.replace('Ese es la','Esa es la'));toast(b.name)}
+}
+
+/* ---------- partículas ---------- */
+const CONF=['#ffc23d','#ff5c8a','#2ee6c5','#8a6bff','#ffffff'];
+function burst(x,y,n,stars,col){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=60+Math.random()*(stars?260:140);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(stars?60:0),life:1,dec:.6+Math.random()*.6,s:stars?4+Math.random()*6:1.5+Math.random()*3,c:col||CONF[i%5],star:stars,rot:Math.random()*TAU})}}
+function starPath(c,x,y,r,rot){c.beginPath();for(let i=0;i<10;i++){const k=i%2?r*.45:r,a=rot+i*Math.PI/5;c.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}c.closePath()}
+function drawParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt*p.dec;if(p.life<=0){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.star?220:40)*dt;p.vx*=.985;p.rot+=dt*3;g.globalAlpha=Math.min(1,p.life*1.5);g.fillStyle=p.c;if(p.star){starPath(g,p.x,p.y,p.s,p.rot);g.fill()}else{g.beginPath();g.arc(p.x,p.y,p.s,0,TAU);g.fill()}}g.globalAlpha=1}
+
+/* ---------- escena: sistema solar ---------- */
+const u=()=>L.R/100*(.72+.28*Math.min(L.sx,L.sy));
+const ox=f=>f*L.R*L.sx,oy=f=>f*L.R*L.sy;
+function label(t,x,y){g.font='700 13px Nunito,system-ui,sans-serif';g.textAlign='center';g.lineWidth=4;g.strokeStyle='rgba(11,6,48,.85)';g.strokeText(t,x,y);g.fillStyle='#f3eeff';g.fillText(t,x,y)}
+function drawSol(ds,dt){
+ const X=L.cx,Y=L.cy,U=u(),showLabels=st.mode==='explore'&&(W>760||card.hidden);
+ g.lineWidth=1;g.strokeStyle='rgba(200,185,255,.17)';
+ BODIES.forEach(b=>{if(b.f&&b.id!=='ceres'){g.beginPath();g.ellipse(X,Y,ox(b.f),oy(b.f),0,0,TAU);g.stroke()}});
+ g.fillStyle='#bfb6e6';kuiper.forEach(k=>{k.a+=ds*.006;g.globalAlpha=.25+k.s*.4;g.fillRect(X+Math.cos(k.a)*ox(k.f),Y+Math.sin(k.a)*oy(k.f),1.2,1.2)});g.globalAlpha=1;
+ rocks.forEach(k=>{k.a+=ds*.16/Math.sqrt(3.4);if(!k.alive){k.t-=dt;if(k.t<=0)k.alive=1;return}k.x=X+Math.cos(k.a)*ox(k.f);k.y=Y+Math.sin(k.a)*oy(k.f);const s=Math.max(1.3,k.s*U*.55);blob(g,k.x,k.y,s,s*.8,`rgb(${k.tone},${k.tone-8},${k.tone-16})`,1,k.a*3)});
+ const sun=BY.sol;sun.x=X;sun.y=Y;sun.r=Math.max(14,sun.s*U);drawSun(g,X,Y,sun.r,T);
+ const earth=BY.tierra;
+ BODIES.forEach(b=>{if(b.id==='sol')return;
+  if(b.moon){b.a+=ds*1.1;const d=earth.r*2.3+5;b.x=earth.x+Math.cos(b.a)*d;b.y=earth.y+Math.sin(b.a)*d*(L.sy<1?.7:1)}
+  else{b.a+=ds*.16/Math.sqrt(b.per);b.x=X+Math.cos(b.a)*ox(b.f);b.y=Y+Math.sin(b.a)*oy(b.f)}
+  b.r=Math.max(b.moon?2.6:3.6,b.s*U);
+  drawBody(g,b,b.x,b.y,b.r,Math.atan2(Y-b.y,X-b.x),T);
+  if(showLabels&&!b.moon)label(b.name,b.x,b.y+b.r*(b.id==='saturno'?1.05:1)+15);
+ });
+ drawComet(ds,dt);
+}
+function drawComet(ds,dt){
+ if(!comet.on){cometWait-=dt;if(cometWait<=0){const side=Math.random()<.5?-1:1,X=L.cx,Y=L.cy;comet.p=[[X-side*(W*.6),L.top+Math.random()*L.ah*.4],[X+side*L.R*.1*(Math.random()-.5),Y+(Math.random()-.5)*L.ah*.5],[X+side*(W*.6),L.top+L.ah*(.5+Math.random()*.5)]];comet.t=0;comet.dur=9+Math.random()*4;comet.on=1}return}
+ comet.t+=dt/comet.dur*Math.max(.4,Math.min(1.6,ds/dt||1));if(comet.t>=1){comet.on=0;cometWait=10+Math.random()*12;return}
+ const t=comet.t,[a,b,c]=comet.p,mt=1-t;comet.x=mt*mt*a[0]+2*mt*t*b[0]+t*t*c[0];comet.y=mt*mt*a[1]+2*mt*t*b[1]+t*t*c[1];
+ let dx=comet.x-L.cx,dy=comet.y-L.cy;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;const len=Math.min(160,40+30000/(d+60))*(W<600?.7:1),nx=-dy,ny=dx,w=7;
+ const gr=g.createLinearGradient(comet.x,comet.y,comet.x+dx*len,comet.y+dy*len);gr.addColorStop(0,'rgba(220,245,255,.85)');gr.addColorStop(1,'rgba(120,190,255,0)');g.fillStyle=gr;
+ g.beginPath();g.moveTo(comet.x+nx*w*.5,comet.y+ny*w*.5);g.lineTo(comet.x+dx*len+nx*w*2.6,comet.y+dy*len+ny*w*2.6);g.lineTo(comet.x+dx*len-nx*w*1.2,comet.y+dy*len-ny*w*1.2);g.lineTo(comet.x-nx*w*.5,comet.y-ny*w*.5);g.fill();
+ g.strokeStyle='rgba(140,200,255,.5)';g.lineWidth=1.5;g.beginPath();g.moveTo(comet.x,comet.y);g.lineTo(comet.x+dx*len*1.25-nx*6,comet.y+dy*len*1.25-ny*6);g.stroke();
+ const hg=g.createRadialGradient(comet.x,comet.y,0,comet.x,comet.y,14);hg.addColorStop(0,'#fff');hg.addColorStop(.3,'rgba(200,240,255,.8)');hg.addColorStop(1,'rgba(150,210,255,0)');g.fillStyle=hg;g.beginPath();g.arc(comet.x,comet.y,14,0,TAU);g.fill();
+}
+
+/* ---------- escena: galaxias ---------- */
+function drawGal(ds){
+ GALS.forEach((x,i)=>{const p=galPos(i);x.x=p.x;x.y=p.y;x.r=p.r;x.rot+=ds*.05*x.spin;const img=galImg[i];if(!img)return;
+  g.save();g.translate(p.x,p.y);g.rotate(x.pa);g.scale(1,x.tilt);g.rotate(x.rot);g.drawImage(img,-p.r,-p.r,p.r*2,p.r*2);g.restore();
+  if(st.mode==='explore')label(x.name,p.x,p.y+p.r*Math.max(.45,x.tilt*.8)+16)});
+}
+
+/* ---------- toques ---------- */
+function hit(x,y){
+ if(st.scene==='gal'){let best=null,bd=1;GALS.forEach(gx=>{const d=Math.hypot(x-gx.x,y-gx.y)/(gx.r*.85);if(d<bd){bd=d;best=gx}});return best?{b:best}:null}
+ let best=null,bd=1;BODIES.forEach(b=>{const hr=Math.max(b.r+(b.id==='saturno'?b.r*.6:8),b.moon?14:22);const d=Math.hypot(x-b.x,y-b.y)/hr;if(d<bd){bd=d;best=b}});if(best)return{b:best};
+ if(comet.on&&Math.hypot(x-comet.x,y-comet.y)<32)return{b:EXTRA.cometa};
+ let rk=null,rd=16;rocks.forEach(k=>{if(!k.alive)return;const d=Math.hypot(x-k.x,y-k.y);if(d<rd){rd=d;rk=k}});if(rk)return{rock:rk};
+ return null;
+}
+cv.addEventListener('pointerdown',e=>{
+ audioInit();const x=e.clientX,y=e.clientY,h=hit(x,y);
+ if(!h){if(st.mode==='explore'&&!card.hidden)closeCard();burst(x,y,8,false,'#cfc6f5');SFX.click();return}
+ if(h.rock){const k=h.rock;k.alive=0;k.t=18+Math.random()*12;st.rocks++;save();burst(k.x,k.y,18,false,'#d8cfc4');SFX.pop(120+Math.random()*120);
+  if(st.mode==='explore'&&!beltShown){beltShown=true;openCard(EXTRA.cinturon);say(EXTRA.cinturon.say)}else toast(`¡Pum! ${st.rocks} asteroides`);return}
+ const b=h.b;
+ if(st.mode==='find'){if(b.id==='cometa'){SFX.whoosh();toast('¡Un cometa!');return}answer(b,x,y);return}
+ if(b.id==='cometa')SFX.whoosh();else SFX.bell(b.note||(b.t==='Galaxia'?m2f(76+GALS.indexOf(b)*2):660));
+ burst(x,y,14,true);openCard(b);say(b.say);
+});
+
+/* ---------- botones ---------- */
+$('#bGo').onclick=()=>{audioInit();$('#start').hidden=true;say('¡Despegamos! Toca un planeta para conocerlo.');requestAnimationFrame(retarget)};
+$('#bExp').onclick=()=>{audioInit();SFX.click();setMode('explore')};
+$('#bFind').onclick=()=>{audioInit();SFX.click();setMode('find')};
+$('#bScene').onclick=()=>{audioInit();setScene(st.scene==='sol'?'gal':'sol')};
+$('#bSpeed').onclick=()=>{audioInit();SFX.click();setSpeed((st.speed+1)%3)};
+$('#bMusic').onclick=()=>{audioInit();setMusic(!st.music)};
+$('#bVoice').onclick=()=>{st.voice=!st.voice;$('#bVoice').setAttribute('aria-pressed',st.voice);save();if(!st.voice)try{speechSynthesis.cancel()}catch(e){}else say('¡Hola!')};
+$('#bRepeat').onclick=()=>{if(Q)say(Q.q)};
+$('#bSkip').onclick=()=>{SFX.click();nextQ()};
+$('#bClose').onclick=closeCard;
+$('#bHear').onclick=()=>{if(sel)say(sel.say+' '+sel.dato)};
+$('#bNext').onclick=()=>{if(!sel)return;const list=ORDER[st.scene],i=list.indexOf(sel.id),nb=BY[list[(i+1)%list.length]]||BY[list[0]];SFX.bell(nb.note||700);openCard(nb);say(nb.say)};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeCard();if(e.key==='ArrowRight'&&sel)$('#bNext').click()});
+
+/* ---------- distribución ---------- */
+function retarget(){
+ const hb=$('.top').getBoundingClientRect().bottom;let top=hb+4;if(!ask.hidden)top=Math.max(top,ask.getBoundingClientRect().bottom+6);
+ let bot=$('.dock').getBoundingClientRect().top-8,left=12,right=W-12;
+ if(!card.hidden){const r=card.getBoundingClientRect();if(W>760)right=r.left-8;else bot=Math.min(bot,r.top-6)}
+ const aw=Math.max(100,right-left),ah=Math.max(110,bot-top),rx=aw/2-6,ry=ah/2-6;let R,sx,sy;
+ if(ry>rx){R=ry;sy=1;sx=Math.max(.35,rx/ry)}else{R=rx;sx=1;sy=Math.max(.4,ry/rx);if(ry<R*sy)R=ry/sy}
+ TG={cx:left+aw/2,cy:top+ah/2,R,sx,sy,left,top,aw,ah};if(first){Object.assign(L,TG);first=false}
+}
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);paintBg();
+ if(galDPR!==DPR){galImg=GALS.map(renderGal);galDPR=DPR}retarget()}
+addEventListener('resize',resize);
+
+/* ---------- bucle ---------- */
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ for(const k of ['cx','cy','R','sx','sy','left','top','aw','ah'])L[k]+=(TG[k]-L[k])*Math.min(1,dt*6);
+ g.setTransform(DPR,0,0,DPR,0,0);g.drawImage(bg,0,0,W,H);
+ twk.forEach(s=>{g.globalAlpha=.35+.65*Math.abs(Math.sin(T*s.s+s.p));g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,1.3,0,TAU);g.fill()});g.globalAlpha=1;
+ const ds=dt*SPEEDS[st.speed].v;
+ if(st.scene==='sol')drawSol(ds,dt);else drawGal(ds);
+ if(sel&&sel.x!=null&&!card.hidden&&(st.scene==='gal')===(sel.t==='Galaxia')){const rr=(sel.t==='Galaxia'?sel.r*.75:sel.r*(sel.id==='saturno'?1.7:1)+7)+2*Math.sin(T*4);g.strokeStyle='#ffc23d';g.lineWidth=2.5;g.setLineDash([6,6]);g.lineDashOffset=-T*20;g.beginPath();g.arc(sel.id==='cometa'?comet.x:sel.x,sel.id==='cometa'?comet.y:sel.y,rr,0,TAU);g.stroke();g.setLineDash([])}
+ drawParts(dt);
+ requestAnimationFrame(frame)}
+
+function start(d){
+ if(d&&typeof d.stars==='number')st.stars=Math.max(st.stars,d.stars);
+ if(d&&typeof d.rocks==='number')st.rocks=Math.max(st.rocks,d.rocks);
+ paintScore();setSpeed(st.speed);$('#bMusic').setAttribute('aria-pressed',st.music);$('#bVoice').setAttribute('aria-pressed',st.voice);
+ resize();requestAnimationFrame(frame);
+ if(document.fonts)document.fonts.ready.then(retarget);
+}
+try{window.claude?.hot?.snapshot?.(()=>({stars:st.stars,rocks:st.rocks}))}catch(e){}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

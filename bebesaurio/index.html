@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
+<title>Bebesaurio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap');
+html,body{margin:0;height:100%;background:#0d0628;color:#fff;font-family:'Baloo 2',system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.lyr{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom));text-align:center;padding:0 16px;pointer-events:none}
+.now{font-weight:800;font-size:clamp(22px,5.2vw,52px);line-height:1.1;text-shadow:0 3px 0 #2a0f63,0 0 24px rgba(255,120,200,.5);min-height:1.2em}
+.now span{transition:color .15s}.now span.on{color:#ffd34d}
+.next{font-weight:600;font-size:clamp(15px,2.6vw,24px);opacity:.55;margin-top:8px;min-height:1.2em}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(13,6,40,.7);backdrop-filter:blur(8px)}
+button{font:inherit}
+#play{width:60px;height:60px;border-radius:50%;border:0;background:#ff5c8a;color:#1a0838;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #b02e5a;flex:none}
+#play svg{width:28px;height:28px}
+#seek{flex:1;accent-color:#ffd34d;height:28px}
+.tm{font-weight:600;font-variant-numeric:tabular-nums;opacity:.8;min-width:92px;text-align:right}
+.title{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:800;font-size:clamp(28px,6vw,60px);letter-spacing:.5px;pointer-events:none;text-shadow:0 4px 0 #2a0f63}
+.title b{color:#7dff8a}
+.big[hidden]{display:none}.big{position:fixed;inset:0;display:grid;place-items:center;background:rgba(13,6,40,.55);z-index:5}
+.big button{border:0;border-radius:999px;background:#ffd34d;color:#1a0838;font-weight:800;font-size:28px;padding:18px 40px;box-shadow:0 6px 0 #c98f00;cursor:pointer}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="title">🦖 <b>Bebe</b>saurio</div>
+<div class="lyr"><div class="now" id="now"></div><div class="next" id="next"></div></div>
+<div class="bar"><button id="play" aria-label="Reproducir"><svg viewBox="0 0 24 24" fill="currentColor"><path id="ico" d="M7 4l13 8-13 8z"/></svg></button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición"><span class="tm" id="tm">0:00 / 2:46</span></div>
+<div class="big" id="big"><button id="go">▶ ¡A rockear!</button></div>
+<audio id="au" src="bebesaurio.mp3" preload="auto"></audio>
+<script>
+{
+const D={"bpm": 140, "dur": 166.06, "lyrics": [{"t": 0, "end": 6.857, "text": "🦖  ¡Bebesaurio!  🦖"}, {"t": 6.857, "end": 10.286, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 10.286, "end": 13.714, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 13.714, "end": 17.143, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 17.143, "end": 20.571, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 20.571, "end": 24.0, "text": "Despierta el Bebesaurio, se asoma a la ventana,"}, {"t": 24.0, "end": 27.429, "text": "ve a Marte rojo y a Venus brillando en la mañana."}, {"t": 27.429, "end": 30.857, "text": "Mercurio va corriendo, Saturno con su anillo,"}, {"t": 30.857, "end": 34.286, "text": "¡y Júpiter, el gigante, más grande que un castillo!"}, {"t": 34.286, "end": 37.714, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 37.714, "end": 41.143, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 41.143, "end": 44.571, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 44.571, "end": 48.0, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 48.0, "end": 51.429, "text": "Cuenta con sus garritas del uno hasta el diez,"}, {"t": 51.429, "end": 54.857, "text": "dos y dos son cuatro, ¡y lo cuenta otra vez!"}, {"t": 54.857, "end": 58.286, "text": "Bloques de colores que se juntan al saltar:"}, {"t": 58.286, "end": 61.714, "text": "tres y tres son seis… ¡ya aprendió a sumar!"}, {"t": 61.714, "end": 65.143, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 65.143, "end": 68.571, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 68.571, "end": 72.0, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 72.0, "end": 75.429, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 75.429, "end": 78.857, "text": "La la la la la la la la la la la"}, {"t": 78.857, "end": 82.286, "text": "Plutón, Ceres y Eris, planetas enanitos"}, {"t": 82.286, "end": 85.714, "text": "La la la la la la la la la la la"}, {"t": 85.714, "end": 89.143, "text": "¡giran con el Sol, chiquitos y bonitos!"}, {"t": 89.143, "end": 102.857, "text": "🎸 ¡Solo de guitarra! 🎸"}, {"t": 102.857, "end": 106.286, "text": "Llega al kínder rugiendo con su mochila espacial,"}, {"t": 106.286, "end": 109.714, "text": "sabe de cometas, ¡es un dino genial!"}, {"t": 109.714, "end": 113.143, "text": "Con cola de cohete y estrellas en la piel,"}, {"t": 113.143, "end": 116.571, "text": "¡el más listo del universo… y papá lo quiere a él!"}, {"t": 116.571, "end": 120.0, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 120.0, "end": 123.429, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 123.429, "end": 126.857, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 126.857, "end": 130.286, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 130.286, "end": 133.714, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 133.714, "end": 137.143, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 137.143, "end": 140.571, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 140.571, "end": 144.0, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 144.0, "end": 147.429, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 147.429, "end": 150.857, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 150.857, "end": 154.286, "text": "Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 154.286, "end": 157.714, "text": "Bebesaurio, Bebesaurio, Bebesaurio, Bebesaurio"}, {"t": 157.714, "end": 162.857, "text": "Bebesaurio…"}, {"t": 162.857, "end": 165.857, "text": "¡¡ROAAAR!! 🦖"}], "sections": [{"name": "intro", "t": 0.0, "end": 6.857}, {"name": "coro", "t": 6.857, "end": 20.571}, {"name": "verso", "t": 20.571, "end": 34.286}, {"name": "coro", "t": 34.286, "end": 48.0}, {"name": "verso", "t": 48.0, "end": 61.714}, {"name": "coro", "t": 61.714, "end": 75.429}, {"name": "puente", "t": 75.429, "end": 89.143}, {"name": "solo", "t": 89.143, "end": 102.857}, {"name": "verso", "t": 102.857, "end": 116.571}, {"name": "coro", "t": 116.571, "end": 130.286}, {"name": "coro final", "t": 130.286, "end": 144.0}, {"name": "coro final", "t": 144.0, "end": 157.714}, {"name": "final", "t": 157.714, "end": 164.571}]};
+const $=s=>document.querySelector(s),au=$('#au'),cv=$('#c'),g=cv.getContext('2d');
+let W,H,DPR;function rs(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}addEventListener('resize',rs);rs();
+const stars=Array.from({length:160},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.8+.4,p:Math.random()*6}));
+const PL=[{n:'Mercurio',c:'#b8aea6',r:.018,o:.16,s:4.1},{n:'Venus',c:'#f2c46b',r:.026,o:.22,s:1.6},{n:'Tierra',c:'#4aa3ff',r:.028,o:.29,s:1},{n:'Marte',c:'#e0603a',r:.022,o:.36,s:.53},{n:'Júpiter',c:'#e3b28a',r:.06,o:.47,s:.2,band:1},{n:'Saturno',c:'#ecd59a',r:.05,o:.6,s:.12,ring:1},{n:'Urano',c:'#9fe7f0',r:.036,o:.7,s:.07},{n:'Neptuno',c:'#4d6bff',r:.035,o:.79,s:.05}];
+const DW=[{n:'Plutón',c:'#d9c2a0'},{n:'Ceres',c:'#a7a39d'},{n:'Eris',c:'#eceaf2'}];
+const BLK=['#ff5c5c','#ff9b3d','#ffd34d','#7dff8a','#4ad7ff','#8a6bff','#ff6bd6','#ffffff','#b0ff4a','#ff8aa1'];
+function sec(t){let s=D.sections[0];for(const x of D.sections)if(t>=x.t)s=x;return s}
+function line(t){let i=-1;D.lyrics.forEach((l,k)=>{if(t>=l.t)i=k});return i}
+function ball(x,y,r,c){const gr=g.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);gr.addColorStop(0,'#fff');gr.addColorStop(.25,c);gr.addColorStop(1,shade(c));g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function shade(c){const n=parseInt(c.slice(1),16);return`rgb(${(n>>16)*.35|0},${(n>>8&255)*.35|0},${(n&255)*.45|0})`}
+function dino(x,y,s,t,beat,roar){
+ g.save();g.translate(x,y);g.scale(s,s);const bob=Math.abs(Math.sin(beat*Math.PI))*-10;g.translate(0,bob);
+ // tail
+ g.fillStyle='#5fd36a';g.beginPath();g.moveTo(-40,20);g.quadraticCurveTo(-110,10+Math.sin(t*6)*12,-120,-20+Math.sin(t*6)*14);g.quadraticCurveTo(-90,30,-30,50);g.fill();
+ // body
+ g.fillStyle='#6fe07a';g.beginPath();g.ellipse(0,25,58,52,0,0,7);g.fill();
+ g.fillStyle='#c9f7a8';g.beginPath();g.ellipse(8,38,34,32,0,0,7);g.fill();
+ // spikes
+ g.fillStyle='#ff9b3d';for(let i=0;i<5;i++){const a=-2.6+i*.32,px=Math.cos(a)*56,py=25+Math.sin(a)*50;g.beginPath();g.moveTo(px-9,py+4);g.lineTo(px+Math.cos(a)*16,py+Math.sin(a)*16);g.lineTo(px+9,py+4);g.fill()}
+ // legs
+ g.fillStyle='#4fbf5a';const st=Math.sin(beat*Math.PI*2)*6;g.beginPath();g.ellipse(-25,72+st,16,12,0,0,7);g.ellipse(28,72-st,16,12,0,0,7);g.fill();
+ // head
+ g.fillStyle='#6fe07a';g.beginPath();g.ellipse(30,-40,46,38,-.15,0,7);g.fill();
+ // eyes
+ g.fillStyle='#fff';g.beginPath();g.ellipse(18,-52,12,14,0,0,7);g.ellipse(48,-55,11,13,0,0,7);g.fill();
+ g.fillStyle='#1a0838';const bl=(t%3.4)<.12?.15:1;g.beginPath();g.ellipse(21,-50,6,7*bl,0,0,7);g.ellipse(50,-53,5.5,6.5*bl,0,0,7);g.fill();
+ g.fillStyle='#fff';g.beginPath();g.arc(23,-53,2,0,7);g.arc(52,-56,2,0,7);g.fill();
+ // cheeks
+ g.fillStyle='rgba(255,120,160,.55)';g.beginPath();g.ellipse(8,-30,8,5,0,0,7);g.ellipse(64,-34,7,4.5,0,0,7);g.fill();
+ // mouth
+ g.fillStyle='#7a1f3d';g.beginPath();if(roar){g.ellipse(42,-22,16,12,0,0,7)}else{const o=3+Math.abs(Math.sin(t*9))*4;g.ellipse(40,-24,9,o,0,0,7)}g.fill();
+ g.fillStyle='#fff';g.beginPath();g.moveTo(32,-30);g.lineTo(35,-25);g.lineTo(38,-30);g.moveTo(44,-31);g.lineTo(47,-26);g.lineTo(50,-31);g.fill();
+ // guitar
+ g.save();g.translate(-5,30);g.rotate(-.5);g.fillStyle='#ff5c8a';g.beginPath();g.ellipse(0,0,22,16,0,0,7);g.ellipse(-16,0,16,13,0,0,7);g.fill();g.fillStyle='#1a0838';g.beginPath();g.arc(-4,0,5,0,7);g.fill();g.fillStyle='#8b5a2b';g.fillRect(10,-3,60,6);g.fillStyle='#ffd34d';g.fillRect(66,-6,12,12);g.restore();
+ // arm strumming
+ g.strokeStyle='#4fbf5a';g.lineWidth=12;g.lineCap='round';g.beginPath();g.moveTo(-20,10);g.lineTo(-10,28+Math.sin(beat*Math.PI*4)*8);g.stroke();
+ g.restore()}
+function block(x,y,s,n,c,t){g.fillStyle=c;g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=2;g.beginPath();g.roundRect?g.roundRect(x-s/2,y-s/2,s,s,s*.18):g.rect(x-s/2,y-s/2,s,s);g.fill();g.stroke();
+ g.fillStyle='#1a0838';g.beginPath();g.arc(x-s*.17,y-s*.08,s*.07,0,7);g.arc(x+s*.17,y-s*.08,s*.07,0,7);g.fill();g.strokeStyle='#1a0838';g.lineWidth=2;g.beginPath();g.arc(x,y+s*.08,s*.12,.2,Math.PI-.2);g.stroke();
+ g.fillStyle='#fff';g.font=`800 ${s*.42}px 'Baloo 2',sans-serif`;g.textAlign='center';g.fillText(n,x,y-s*.62)}
+const parts=[];
+function frame(){requestAnimationFrame(frame);const t=au.currentTime||0,beatT=t/(60/D.bpm),beat=beatT%1,s=sec(t),T=performance.now()/1000;
+ g.setTransform(DPR,0,0,DPR,0,0);const bgc=g.createLinearGradient(0,0,0,H);const hue={intro:260,coro:285,verso:245,puente:300,solo:330,'coro final':295,final:20}[s.name]||270;
+ bgc.addColorStop(0,`hsl(${hue},60%,12%)`);bgc.addColorStop(1,`hsl(${hue+20},55%,22%)`);g.fillStyle=bgc;g.fillRect(0,0,W,H);
+ const pulse=Math.max(0,1-beat*3);
+ stars.forEach(p=>{g.globalAlpha=.4+.6*Math.abs(Math.sin(T*1.2+p.p));g.fillStyle='#fff';g.beginPath();g.arc(p.x*W,p.y*H,p.s,0,7);g.fill()});g.globalAlpha=1;
+ const M=Math.min(W,H),cx=W/2,cy=H*.44;
+ // sun
+ const sr=M*.07*(1+pulse*.08);const sg=g.createRadialGradient(cx,cy,sr*.3,cx,cy,sr*2.4);sg.addColorStop(0,'rgba(255,200,80,.5)');sg.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=sg;g.beginPath();g.arc(cx,cy,sr*2.4,0,7);g.fill();ball(cx,cy,sr,'#ffc23d');
+ const showP=s.name!=='verso'||t>=20&&t<48||t>=102;
+ PL.forEach((p,i)=>{const R=p.o*M*.62,a=T*p.s*.35+i*1.3+beatT*.02,x=cx+Math.cos(a)*R*1.25,y=cy+Math.sin(a)*R*.55,r=p.r*M*.7*(1+(Math.floor(beatT)%8===i?pulse*.3:0));
+  g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;g.beginPath();g.ellipse(cx,cy,R*1.25,R*.55,0,0,7);g.stroke();
+  if(p.ring){g.strokeStyle='rgba(236,213,154,.8)';g.lineWidth=r*.25;g.beginPath();g.ellipse(x,y,r*1.9,r*.55,-.3,0,7);g.stroke()}
+  ball(x,y,r,p.c);if(p.band){g.strokeStyle='rgba(150,90,50,.5)';g.lineWidth=r*.12;g.beginPath();g.moveTo(x-r*.9,y-r*.2);g.lineTo(x+r*.9,y-r*.2);g.moveTo(x-r*.85,y+r*.3);g.lineTo(x+r*.85,y+r*.3);g.stroke()}});
+ // dwarf planets during bridge
+ if(s.name==='puente'){DW.forEach((d,i)=>{const a=T*.8+i*2.1,x=cx+Math.cos(a)*M*.55,y=cy+Math.sin(a)*M*.25,r=M*.03;ball(x,y,r,d.c);g.fillStyle='#fff';g.font=`700 ${Math.max(14,M*.028)}px 'Baloo 2'`;g.textAlign='center';g.fillText(d.n,x,y-r-6)})}
+ // number blocks in verse 2
+ if(t>=48&&t<61.7){const k=Math.min(10,1+Math.floor((t-48)/1.3)),bs=Math.min(56,W/12);for(let i=0;i<k;i++){const x=W/2+(i-(k-1)/2)*bs*1.08,y=Math.max(H*.2,bs+110)+Math.abs(Math.sin((beatT+i*.25)*Math.PI))*-14;block(x,y,bs,i+1,BLK[i],T)}}
+ // comet
+ const ca=(T*.15)%1;g.strokeStyle='rgba(180,230,255,.5)';g.lineWidth=3;g.beginPath();g.moveTo(W*(1.1-ca*1.3),H*(.05+ca*.3));g.lineTo(W*(1.1-ca*1.3)+60,H*(.05+ca*.3)-25);g.stroke();ball(W*(1.1-ca*1.3),H*(.05+ca*.3),5,'#e8f7ff');
+ // dino
+ const ds=Math.min(1.3,M/520);dino(W*(W>H?.18:.5),H*(W>H?.62:.66)-(W>H?0:40),ds*(W>H?1:.8),T,beatT,s.name==='final'&&t>162.8);
+ // particles on downbeats in chorus
+ if((s.name.startsWith('coro')||s.name==='solo')&&beat<.05&&Math.floor(beatT)%2===0&&!au.paused)for(let i=0;i<10;i++)parts.push({x:Math.random()*W,y:H*.9,vx:(Math.random()-.5)*80,vy:-200-Math.random()*200,l:1,c:BLK[i%10]});
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=4;p.l-=.012;if(p.l<=0){parts.splice(i,1);continue}g.globalAlpha=p.l;g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,4,0,7);g.fill()}g.globalAlpha=1;
+ // lyrics
+ const li=line(t);if(li!==frame.li){frame.li=li;const L=D.lyrics[li];$('#now').innerHTML=L?L.text.split(/(\s+)/).map(w=>`<span>${w}</span>`).join(''):'';const N=D.lyrics[li+1];$('#next').textContent=N?N.text:''}
+ const L=D.lyrics[li];if(L){const sp=[...document.querySelectorAll('#now span')].filter(x=>x.textContent.trim());const f=(t-L.t)/((L.end-L.t)*.8);sp.forEach((x,k)=>x.classList.toggle('on',k/sp.length<=f))}
+ const fmt=v=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;$('#tm').textContent=`${fmt(t)} / ${fmt(D.dur)}`;if(!seeking)$('#seek').value=t/D.dur*1000;
+}
+let seeking=false;$('#seek').oninput=e=>{seeking=true;au.currentTime=e.target.value/1000*D.dur};$('#seek').onchange=()=>seeking=false;
+const ico=()=>$('#ico').setAttribute('d',au.paused?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z');
+$('#play').onclick=()=>{au.paused?au.play():au.pause()};au.onplay=au.onpause=ico;au.onended=ico;
+$('#go').onclick=()=>{$('#big').hidden=true;au.play()};
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();$('#play').click()}});
+frame();
+}
+</script></body></html>
